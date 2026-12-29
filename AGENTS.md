@@ -141,6 +141,32 @@ one. Stop rules remain for confirmatory tests and for budgets the user sets.
 
 ---
 
+## Research Rules
+
+### Data handling
+
+- Transcripts are PHI. Keep them local and never send them to an outside service.
+- Never open exports that link study IDs to identifiers.
+- Raw video doesn't leave approved storage without the owner's sign-off.
+- Never force-add a git-ignored script. Some are private because their names or contents reveal
+  unpublished work.
+
+### Analysis
+
+- Sort groups before shuffling them into splits; set order changes between runs.
+- When rescoring a model, apply the same quality-tier filter used in training, or the split changes.
+- "Better than random" also needs the effect itself to be above zero.
+- Check for silently zero-filled inputs per subject, across the whole dataset.
+- Run the ablation before naming what a model has learned.
+
+### Jobs
+
+- Before submitting, state the wall time, core-hours and cost.
+- Skip runs that already finished, and check the queue before resubmitting.
+- Check Python's own exit code; a job can report success after Python fails.
+
+---
+
 ## Development Workflow
 
 ### Branching
