@@ -2,7 +2,7 @@
 
 A reference for how cluster jobs run on WashU RIS's compute1 cluster in this
 project, and the subtle gotchas we've hit. Intended for future you and future
-Claude sessions — consult this before diagnosing cluster failures.
+agent sessions — consult this before diagnosing cluster failures.
 
 ## The cluster in one picture
 
@@ -174,7 +174,7 @@ Every bsub script in `scripts/bsub/` has a `SCRIPT_VERSION="name-vN"` near
 the top, echoed at the start of every job body. This is critical because
 log filenames are date-based and cluster jobs may run across sessions —
 the version string tells you which script version actually ran. Always
-bump N on any logic change. See the main `CLAUDE.md` for full rules.
+bump N on any logic change. See `AGENTS.md` for full rules.
 
 ## Debugging checklist when a BSub job fails
 
