@@ -47,6 +47,22 @@ Do not ship a workaround that obscures a real problem.
 - If you notice a related problem while doing a task, note it briefly — don't fix it
   unilaterally unless it's a blocker.
 
+### Trajectory checks at every step
+
+After every result (a probe, an analysis, a run), before starting the next step, give a
+short trajectory check:
+
+1. **Where we are** relative to the current goal.
+2. **What this result changes**: what it supports, what it rules out, what it leaves open.
+3. **Options**, including changing direction, not just continuing.
+4. **A recommendation**, and let the user decide.
+
+Exploratory work uses **checkpoints, not hard stop rules**: one failed test does not end a
+research direction. Keep an exploration log of every variant tried, failures included, so
+the number of attempts is always known. **Claims need confirmation on held-out data** (a
+lockbox or new families) — exploring many variants on the same families inflates the best
+one. Stop rules remain for confirmatory tests and for budgets the user sets.
+
 ### Don't directly observe protected health information
 
 All filenames and metadata on the system will be deidentified, but data content may include PHI
@@ -58,8 +74,8 @@ If you observe PHI **stop and report** any accidental exposures of PHI to the us
 
 ### Results Disclosure Control
 
-The repository is being prepared for **public release** so reviewers can inspect the
-code. Empirical results are disclosed on our schedule, not the repo's — **code is
+The repository is **public** (published from a clean snapshot) so reviewers can inspect
+the code. Empirical results are disclosed on our schedule, not the repo's — **code is
 public, results are not** until we choose.
 
 - **Result-bearing docs and figures are git-ignored.** Anything reporting empirical
@@ -100,39 +116,54 @@ verify nothing is broken. Specifically:
 1. **Architecture check**: Does the change alter any model input/output shapes,
    training interfaces, or data loading contracts that downstream code depends on?
    If yes, trace all callers.
-2. **Execution flow check**: Does the change affect any BSub scripts, feature
-   extraction paths, or weight file paths? If yes, verify versions were bumped and
-   downstream jobs still resolve correctly.
+2. **Execution flow check**: Does the change affect any job scripts (`scripts/slurm/`,
+   legacy `scripts/bsub/`), feature extraction paths, or weight file paths? If yes,
+   verify versions were bumped and downstream jobs still resolve correctly.
 3. **Import check**: Run `python -c "import synchronai"` (or equivalent) to verify
    the package still imports cleanly.
 
 These checks should be done in parallel using subagents when the diff is non-trivial.
 If a check surfaces a problem, fix it before pushing.
 
-### Push cadence
+### Commits and pushes
 
-- Push at the end of each work session, even if the branch isn't "done".
-- A pushed-but-incomplete branch is better than local-only work. Cluster jobs pull
-  from the repo — unpushed changes are invisible to them.
+- Commit locally; **push only when the owner asks.** Cluster jobs run from the shared
+  working tree on Storage1, so they see local commits without a push.
+- Commit with `git -c commit.gpgsign=false` (add `-c safe.directory=*` on Windows if git
+  complains about ownership). Never change global git config.
+- Uncommitted files belonging to another session (e.g. NIRSgen fNIRS edits) are not
+  yours: never commit, stash, revert or check out over them.
 - Commit messages: one line summarizing *why*, not *what*. The diff shows what.
 
 ---
 
-## BSub Script Versioning (MANDATORY)
+## Job Script Versioning (MANDATORY)
 
-Every BSub submission script in `scripts/bsub/` MUST include a version string that
-gets echoed at the start of the job. This is critical for debugging cluster jobs —
-logs must show which version of the script was actually executed.
+Every cluster job script — Slurm `scripts/slurm/*.sbatch`, and legacy BSub
+`scripts/bsub/*.sh` — MUST include a version string that gets echoed at the start of the
+job. This is critical for debugging cluster jobs — logs must show which version of the
+script was actually executed.
 
 ### Rules
 
-1. **Every BSub script** (`scripts/bsub/*.sh`) must define a `SCRIPT_VERSION` near the top
+1. **Every job script** must define a `SCRIPT_VERSION` near the top
 2. **Every heredoc job** must echo the version as its first output line
 3. **Increment the version** any time the script logic changes (not just comments)
 4. **Format**: `SCRIPT_VERSION="scriptname-vN"` where N is a monotonically increasing integer
 5. **Echo format**: `echo "=== [SCRIPT_VERSION] ==="`
 
-### Example — standalone BSub script
+### Example — Slurm script
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=care-exch
+#SBATCH --partition=general-cpu
+# ...
+SCRIPT_VERSION="care_exchange-v1"
+echo "=== [$SCRIPT_VERSION] ==="
+```
+
+### Example — standalone BSub script (legacy)
 
 ```bash
 #!/bin/bash
@@ -162,15 +193,25 @@ EOF
 
 ## Cluster Environment
 
-- Shared filesystem: `/storage1/fs1/perlmansusan/Active/` mounted into Docker via `LSF_DOCKER_VOLUMES`
-- Python env: `$SYNCHRONAI_DIR/ml-env/` (shared venv on NFS)
-- **Do NOT use `pip install -e .`** in BSub jobs — causes race conditions when multiple
-  Docker containers install into the same shared venv concurrently. Instead, set
-  `PYTHONPATH="$SYNCHRONAI_DIR/src:$SYNCHRONAI_DIR:$PYTHONPATH"` to make the
-  `synchronai` package importable.
-- Use absolute paths (starting with `$SYNCHRONAI_DIR/`) for all feature dirs,
-  save dirs, and weight paths. Relative paths fail inside Docker containers.
-- Replace hardcoded usernames with `$USER` (e.g., `/home/$USER/.bashrc`)
+**Compute1/LSF is retired (2026-10). Jobs run on WashU RIS Compute2 with Slurm.**
+
+- Submit with `sbatch -A compute2-perlmansusan <script>` (the account is required).
+  Partitions: `general-cpu`, `general-gpu`, `general-bigmem`, `general-interactive`.
+  Always set `--time`. Billing is per core-hour, so size cores to real parallelism;
+  memory is nearly free, so be generous with it. Run a small smoke job before any long job.
+- **Environment:** native conda, no containers (Pyxis containers break DataLoader worker
+  processes). Every script sources `scripts/compute2/synchronai_env.sh`, which loads the
+  modules and activates the env on Storage1. Audio/WavLM jobs set
+  `SYN_ENV_NAME=synchronai-audio-env` first; video jobs use `synchronai-video-env`.
+- **Do NOT `pip install` from jobs** into the shared env (concurrent installs corrupt it).
+  The env script puts `src/` on `PYTHONPATH`; use `python -m synchronai.main`.
+- **Storage:** bulk feature stores go to scratch2 (`$SYN_FEATURES`, purged 28 days after
+  creation); keep small run dirs on Storage1. Logs:
+  `/storage1/fs1/perlmansusan/Active/moochie/logs/slurm/synchronai/`.
+- Use absolute paths (starting with `$SYNCHRONAI_DIR/`) for feature dirs, save dirs and
+  weight paths, and `$USER` instead of hardcoded usernames.
+- Never build or train on login nodes (6 GB cap). Right-size afterwards with `seff` /
+  `sacct`, but don't size memory to `seff`'s peak, which is sampled.
 
 ### Filesystem Mount Points
 
@@ -178,19 +219,20 @@ The same NFS share is mounted at different paths depending on where you are:
 
 | Location | Mount path |
 |----------|-----------|
-| **Cluster (BSub/Docker)** | `/storage1/fs1/perlmansusan/Active/moochie/` |
+| **Cluster (Compute2)** | `/storage1/fs1/perlmansusan/Active/moochie/` |
 | **Mac (local dev)** | `/Volumes/perlmansusan/Active/moochie/` |
+| **Windows (local dev)** | `V:\Active\moochie\` (drive letter may differ) |
 
-`$SYNCHRONAI_DIR` in BSub scripts must always use the cluster path
-(`/storage1/fs1/...`). The Mac mount is read-only for checking logs and
-results, but has aggressive NFS metadata caching — files written by
-cluster jobs may not appear on the Mac for minutes to hours. Never rely
-on the Mac mount to verify cluster job output; check logs instead.
+`$SYNCHRONAI_DIR` in job scripts must always use the cluster path
+(`/storage1/fs1/...`). Local mounts have aggressive NFS/SMB metadata caching —
+files written by cluster jobs may not appear locally for minutes to hours, and
+git or `ls` on the share can take minutes. Never rely on a local mount to verify
+cluster job output; check logs instead.
 
 Key implications:
-- **Claude Code runs on the Mac mount** — file reads/edits go through
-  `/Volumes/perlmansusan/Active/moochie/github/synchronAI/`
-- **BSub jobs run on the cluster mount** — scripts must use
+- **Claude Code runs on a local mount** — file reads/edits go through the Mac or
+  Windows path of `.../moochie/github/synchronAI/`
+- **Cluster jobs run on the cluster mount** — scripts must use
   `/storage1/fs1/perlmansusan/Active/moochie/github/synchronAI`
 - **Git repo is the same physical directory** — commits/pushes from
   either mount point affect the same repo
@@ -231,6 +273,9 @@ Key implications:
 - **Label smoothing**: Manual cross-entropy with soft labels when using class weights.
 
 ## Common Cluster Issues
+
+Items that mention LSF, BSub, Docker or `ml-env` are from Compute1 (retired 2026-10) and are
+kept as history. The NFS-caching, dry-run and job-dependency lessons still apply on Compute2.
 
 ### pip install race condition
 Multiple Docker containers running `pip install -e .` into the same shared NFS venv
