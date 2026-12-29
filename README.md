@@ -137,7 +137,7 @@ sh scripts/bsub/pre_fnirs_child_adult_sweep_bsub.sh
 
 ## Key Design Decisions
 
-- **Subject-grouped splits**: All train/val splits group by subject_id to prevent data leakage
+- **Family-grouped splits**: Group train/val splits by `family_id` so relatives and repeat visits never sit on both sides. Not every trainer defaults to this (the fNIRS one groups by `subject_id`), so check before running
 - **Per-pair fNIRS**: Universal HbO/HbR dynamics, generalizes to any montage configuration
 - **Quality tiers**: Gold (pristine) / standard / salvageable — holdout evaluation on each tier during training
 - **Pre-extracted features**: Frozen backbone features saved to disk for fast classifier sweeps
