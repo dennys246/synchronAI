@@ -1,0 +1,26 @@
+# synchronai-tf-env: the TensorFlow training env for the NIRSgen DDPM on Compute2.
+# Separate from synchronai-env (torch-only, used by every probe/extraction job)
+# so adding TF cannot disturb the validated inference env. Versions match the
+# compute1 ml-env the published models were trained with: TF 2.21, Keras 3.14,
+# h5py 3.14 (h5py + torch are what convert_fnirs_tf_to_pt.py needs).
+# mne + hrfunc are required because the trainer imports the data module.
+name: synchronai-tf-env
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - scipy
+  - pandas
+  - scikit-learn
+  - matplotlib
+  - tqdm
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      - tensorflow==2.21.*
+      - keras==3.14.*
+      - h5py==3.14.*
+      - torch
+      - mne
+      - hrfunc

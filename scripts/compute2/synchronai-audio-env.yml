@@ -1,0 +1,35 @@
+# synchronai-audio-env for WashU RIS Compute2 (Slurm, RHEL 9).
+# Built natively from the RIS anaconda module onto Storage1 by
+# build_synchronai_env.sh; no container needed, which also avoids the Pyxis
+# SIGCHLD/forkserver hang that breaks DataLoader workers (see LCBDtools
+# scripts/MRI/slurm/sigreset.py).
+#
+# Python 3.11 and numpy 1.26 mirror the retired compute1 ml-env, so code
+# validated there (no Path.walk(), no f-string backslashes) behaves identically.
+# TensorFlow is deliberately absent: the DDPM is already trained and every
+# remaining job (extraction, probes, scoring, baselines) is torch-only.
+# CPU-only torch keeps the env ~200 MB instead of ~2.5 GB.
+name: synchronai-audio-env
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - numpy=1.26.*
+  - scipy
+  - pandas
+  - scikit-learn
+  - matplotlib
+  - tqdm
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      - torch
+      - mne
+      - mne-nirs
+      - hrfunc
+      # audio extraction (WavLM) on top of the default env; kept separate so
+      # adding these never re-resolves the env the fNIRS jobs run in
+      - transformers
+      - soundfile
+      - imageio-ffmpeg

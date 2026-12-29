@@ -1,0 +1,37 @@
+# synchronai-video-env for WashU RIS Compute2 (Slurm, RHEL 9): per-person pose
+# tracking (scripts/extract_perperson_features.py). Replaces the LSF-era pp-env
+# (scripts/bsub/setup_pp_env_bsub.sh), which was built on the retired docker python.
+#
+# Build, then finalize ONCE (swaps opencv-python for the headless build and runs
+# the tracker check; a conda spec cannot express that swap):
+#   sbatch -A compute2-perlmansusan --export=ALL,SYN_ENV_NAME=synchronai-video-env \
+#          scripts/compute2/build_synchronai_env.sh
+#   sbatch -A compute2-perlmansusan scripts/slurm/video_env_finalize.sbatch
+#
+# ultralytics is pinned to 8.4.163: 8.4.56 loses the child (perperson v3 notes).
+# mne/hrfunc are only here because build_synchronai_env.sh's import check
+# requires them in every env.
+name: synchronai-video-env
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - numpy=1.26.*
+  - scipy
+  - pandas
+  - scikit-learn
+  - matplotlib
+  - tqdm
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      - torch
+      - torchvision
+      - mne
+      - hrfunc
+      - ultralytics==8.4.163
+      - lap>=0.5.12
+      - transformers>=5,<6
+      - opencv-python-headless
+      - certifi
