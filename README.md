@@ -115,7 +115,7 @@ data/                # Extracted features, labels (gitignored)
 ## Cluster (LSF/BSub)
 
 All BSub scripts live in `scripts/bsub/` and include `SCRIPT_VERSION` for
-log traceability. See [CLAUDE.md](CLAUDE.md) for cluster conventions and
+log traceability. See [AGENTS.md](AGENTS.md) for cluster conventions and
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common issues.
 
 ```bash
@@ -130,15 +130,14 @@ sh scripts/bsub/pre_fnirs_child_adult_sweep_bsub.sh
 
 | Document | Purpose |
 |----------|---------|
-| [CLAUDE.md](CLAUDE.md) | Claude Code instructions, cluster conventions |
-| [AGENTS.md](AGENTS.md) | Development principles, workflows |
+| [AGENTS.md](AGENTS.md) | Instructions for coding agents: principles, workflow, cluster conventions |
 | [Transfer Learning Plan](docs/plans/fnirs_transfer_plan.md) | fNIRS pipeline roadmap (Phases 1-5) |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Cluster and training debugging |
 | [Transfer Learning Fixes](docs/transfer_learning_fixes.md) | Critical bugs fixed during multimodal integration |
 
 ## Key Design Decisions
 
-- **Subject-grouped splits**: All train/val splits group by subject_id to prevent data leakage
+- **Family-grouped splits**: Group train/val splits by `family_id` so relatives and repeat visits never sit on both sides. Not every trainer defaults to this (the fNIRS one groups by `subject_id`), so check before running
 - **Per-pair fNIRS**: Universal HbO/HbR dynamics, generalizes to any montage configuration
 - **Quality tiers**: Gold (pristine) / standard / salvageable — holdout evaluation on each tier during training
 - **Pre-extracted features**: Frozen backbone features saved to disk for fast classifier sweeps
