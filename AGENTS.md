@@ -55,23 +55,23 @@ public, results are not** until we choose.
 
 ## Shared Memory
 
-Project memory is plain Markdown that every agent reads and writes. It lives beside the main
-checkout, **outside this repo because it holds unpublished results**:
+Project memory is plain Markdown that every agent reads and writes. Since 2026-12-30 it is in the
+owner's private `agent-memory` GitHub repo, **outside this repo because it holds unpublished
+results**. On every device where that repo is set up, the path is `~/.agents/memory/synchronai/`.
 
-| Location | Path |
-|----------|------|
-| **Mac** | `/Volumes/perlmansusan/Active/moochie/github/synchronAI-memory/` |
-| **Windows** | `V:\Active\moochie\github\synchronAI-memory\` (drive letter may differ) |
-| **Cluster** | `/storage1/fs1/perlmansusan/Active/moochie/github/synchronAI-memory/` |
+The old `synchronAI-memory` folder beside the shared checkout is a backup: do not write there. Never
+clone `agent-memory` onto the lab drive or the cluster.
 
 - **At session start, read its `MEMORY.md` index** and say in your first reply whether you did.
   If you can't (missing folder, sandbox refusal), say so and why. Don't search elsewhere for
-  it, and don't work as if memory were empty. People without access to the share skip this section.
+  it, and don't work as if memory were empty. People without access to that repo skip this
+  section.
 - Open a memory file when it bears on the task. Check that anything it names still exists.
 - **Write** durable facts the repo doesn't record: how the owner wants work done, project
   state and decisions, where things are. Follow the folder's `README.md`: one fact per file,
   never hand-edit `MEMORY.md`.
-- **Never copy memory content into a tracked path**, and never put PHI or credentials in memory.
+- **Never copy memory content into a tracked path**, and never put PHI, participant IDs or
+  credentials in memory.
 - Don't keep project facts in your tool's private built-in memory; other agents can't see them.
 
 ---
